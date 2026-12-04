@@ -544,6 +544,8 @@ html.vt-view::view-transition-new(root){animation:.4s cubic-bezier(.2,.8,.2,1) b
  .card{padding:14px}
 }
 em.req{color:var(--red);font-style:normal}
+.chip .av{width:24px;height:24px;font-size:10.5px;margin-left:-4px}.chip:has(input:checked) .av{background:var(--red);color:#fff}
+.chip:disabled{opacity:.6;cursor:default}
 .ferr{flex:1 1 100%;order:-2;margin:0;background:var(--redS);color:light-dark(#a1070c,#ff8a8d);border:1px solid rgb(215 12 18/.35);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;animation:up .25s var(--ease)}
 .f.bad input,.f.bad .chips{outline:2px solid var(--red);outline-offset:3px;border-radius:12px}
 .f.bad>span,.f.bad{color:var(--red)}
@@ -582,9 +584,9 @@ em.req{color:var(--red);font-style:normal}
       </div>
       <div class="box">
         <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11l2 2 4-4"/></svg>Quién y cuándo</h3>
-        <label class="f">Quién la solicita<select name="solicita"></select></label>
-        <label class="f">Quién la hace<select name="responsable"></select></label>
-        <label class="f w">Fecha estimada de entrega<input type="date" name="fechaEntrega"></label>
+        <div class="f w"><span>Quién la solicita</span><div class="chips" id="cSol"></div></div>
+        <div class="f w"><span>Quién la hace</span><div class="chips" id="cResp"></div></div>
+        <div class="f w"><span>Fecha estimada de entrega</span><div class="chips" id="cFecha"></div><input type="date" name="fechaEntrega" aria-label="Otra fecha" style="margin-top:6px"></div>
       </div>
       <div class="box">
         <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg>Costos</h3>
@@ -902,7 +904,11 @@ function renderAll(){
 /* ---------- formulario ---------- */
 const fm=$('#fm'),dlg=$('#dlg');let cur=null,pending=[];
 $('#cSuc').innerHTML=SUCS.map(s=>'<label class="chip"><input type="checkbox" name="suc" value="'+s+'">'+I_PIN+s+'</label>').join('');
-function people(sel,val,ph){const L=EQUIPO.slice();if(val&&!L.includes(val))L.push(val);sel.innerHTML='<option value="">'+ph+'</option>'+L.map(p=>'<option'+(p===val?' selected':'')+'>'+esc(p)+'</option>').join('')}
+function people(box,name,val,none){const L=EQUIPO.slice();if(val&&!L.includes(val))L.push(val);box.innerHTML=(none?'<label class="chip"><input type="radio" name="'+name+'" value=""'+(!val?' checked':'')+'>'+none+'</label>':'')+L.map(p=>'<label class="chip"><input type="radio" name="'+name+'" value="'+esc(p)+'"'+(p===val?' checked':'')+'><span class="av">'+esc(ini(p))+'</span>'+esc(p)+'</label>').join('')}
+const QD=[['Hoy',0],['Mañana',1],['En 3 días',3],['En 1 semana',7],['En 2 semanas',14],['Sin fecha',null]];
+function paintQD(){const v=fm.fechaEntrega.value,ro=fm.fechaEntrega.disabled;$('#cFecha').innerHTML=QD.map(([l,n])=>{const d=n==null?'':addD(hoy(),n);return '<button type="button" class="chip" data-qd="'+d+'" aria-pressed="'+(v===d)+'"'+(ro?' disabled':'')+'>'+l+'</button>'}).join('')}
+$('#cFecha').addEventListener('click',e=>{const b=e.target.closest('[data-qd]');if(!b)return;fm.fechaEntrega.value=b.dataset.qd;paintQD()});
+fm.fechaEntrega.addEventListener('change',paintQD);
 $('#cArea').innerHTML=AREAS.map(a=>'<label class="chip"><input type="radio" name="area" value="'+a+'">'+ICON[a]+a+'</label>').join('');
 $('#cPrio').innerHTML=PRIOS.map(p=>'<label class="chip"><input type="radio" name="prioridad" value="'+p+'">'+p+'</label>').join('');
 $('#stp').innerHTML=ESTADOS.slice(0,3).map((e,i)=>'<button type="button" class="'+(i===2?'cmp':'')+'" data-st="'+e[0]+'">'+e[1]+'<small>'+['Paso 1','Paso 2','Paso 3'][i]+'</small></button>').join('');
@@ -913,7 +919,7 @@ function openForm(t,prefill){
   fm.titulo.value=d.titulo||'';
   let su=d.sucursales||null;if(!su){try{su=JSON.parse(ls.get('pons-sucs')||'[]')}catch(e){su=[]}}
   for(const c of fm.querySelectorAll('[name=suc]'))c.checked=su.includes(c.value);
-  people(fm.solicita,d.solicita||(t?'':ls.get('pons-yo')||''),'Elegí quién la pide');people(fm.responsable,d.responsable||'','Sin asignar');
+  people($('#cSol'),'solicita',d.solicita||(t?'':ls.get('pons-yo')||''));people($('#cResp'),'responsable',d.responsable||'','Sin asignar');
   fm.fechaEntrega.value=d.fechaEntrega||'';fm.monto.value=d.monto!=null&&d.monto!==''?String(d.monto).replace('.',','):'';fm.proveedor.value=d.proveedor||'';
   for(const r of fm.querySelectorAll('[name=area]'))r.checked=r.value===(d.area||'Infraestructura');
   for(const r of fm.querySelectorAll('[name=prioridad]'))r.checked=r.value===(d.prioridad||'Media');
@@ -924,7 +930,7 @@ function openForm(t,prefill){
   $('#dReopen').hidden=!(t&&!isOpen(t)&&canWrite&&db);
   $('#nadd').hidden=ro;$('#nTxt').value='';$('#nBtn').hidden=!t;
   $('#nTxt').placeholder=t?'Agregar avance, presupuesto, pendiente…':'Observaciones iniciales (opcional)';
-  formErr('');paintForm();dlg.showModal();
+  paintQD();formErr('');paintForm();dlg.showModal();
   if(!t)setTimeout(()=>{fm.titulo.focus();const v=fm.titulo.value;fm.titulo.setSelectionRange(v.length,v.length)},60);
 }
 function paintForm(){
@@ -938,7 +944,7 @@ function paintForm(){
 const closeDlg=()=>{pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];dlg.close()};
 dlg.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===dlg)closeDlg()});
 dlg.addEventListener('cancel',()=>{pending=[]});
-const readForm=()=>({titulo:fm.titulo.value.trim(),area:fm.querySelector('[name=area]:checked')?.value||'Otro',sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:fm.solicita.value,responsable:fm.responsable.value,prioridad:fm.querySelector('[name=prioridad]:checked')?.value||'Media',fechaEntrega:fm.fechaEntrega.value,monto:pMonto(fm.monto.value),proveedor:fm.proveedor.value.trim()});
+const readForm=()=>({titulo:fm.titulo.value.trim(),area:fm.querySelector('[name=area]:checked')?.value||'Otro',sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:(fm.querySelector('[name=solicita]:checked')||{}).value||'',responsable:(fm.querySelector('[name=responsable]:checked')||{}).value||'',prioridad:fm.querySelector('[name=prioridad]:checked')?.value||'Media',fechaEntrega:fm.fechaEntrega.value,monto:pMonto(fm.monto.value),proveedor:fm.proveedor.value.trim()});
 async function shrink(file){try{const b=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.82))||file}catch(e){return file}}
 async function upload(files){const ids=[];for(const f of files){try{const b=await shrink(f);ids.push(await assets.upload(b,/^image\/(png|jpeg|gif|webp)$/.test(b.type)?b.type:'image/jpeg'))}catch(e){console.error(e);toast(e&&e.code==='too_large'?'Una foto es demasiado grande.':e&&e.code==='unsupported_type'?'Formato de foto no admitido.':'No se pudo subir una foto: '+String(e&&e.message||'').slice(0,90))}}return ids}
 function formErr(m,field){const e=$('#fErr');e.textContent=m||'';e.hidden=!m;$$('#fm .f.bad').forEach(x=>x.classList.remove('bad'));if(field){field.classList.add('bad');field.scrollIntoView({block:'center',behavior:'smooth'})}}
