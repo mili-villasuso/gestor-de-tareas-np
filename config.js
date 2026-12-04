@@ -4,7 +4,7 @@
    (Supabase → Project Settings → API). Si lo dejás vacío, la web funciona en "modo local":
    las tareas se guardan solo en el navegador de cada persona. */
 window.NP_CONFIG = {
-  supabaseUrl: "",
-  supabaseKey: "",
+  supabaseUrl: "https://eaeqphpdzjdltgwnsfwu.supabase.co",
+  supabaseKey: "sb_publishable_pFBuDVZqXKatufWbZmW3yw_YpU9x…",
   bucket: "fotos"
 };
