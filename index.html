@@ -549,7 +549,9 @@ em.req{color:var(--red);font-style:normal}
 .ferr{flex:1 1 100%;order:-2;margin:0;background:var(--redS);color:light-dark(#a1070c,#ff8a8d);border:1px solid rgb(215 12 18/.35);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;animation:up .25s var(--ease)}
 .f.bad input,.f.bad .chips{outline:2px solid var(--red);outline-offset:3px;border-radius:12px}
 .f.bad>span,.f.bad{color:var(--red)}
-#dlg{width:min(620px,100%);max-width:100%;overflow-x:hidden}.db{overflow-x:hidden}.hsuc>span{flex:none}
+#dlg{width:min(620px,100%);max-width:100%;overflow-x:hidden;position:fixed;top:0;bottom:0;right:0;left:auto;margin:0;height:auto;max-height:none;min-height:0}
+#dlg #fm{height:100%;min-height:0}
+@media(max-width:620px){#dlg{left:0;width:100%;box-shadow:none}}.db{overflow-x:hidden}.hsuc>span{flex:none}
 @media(max-width:900px){
  .hcta{display:none}
  .htop{padding:18px 18px 14px}.hm{padding:14px 18px}.hm b{font-size:30px;margin:4px 0 8px}.hm small{display:none}
