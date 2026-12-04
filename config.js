@@ -5,6 +5,6 @@
    las tareas se guardan solo en el navegador de cada persona. */
 window.NP_CONFIG = {
   supabaseUrl: "https://eaeqphpdzjdltgwnsfwu.supabase.co",
-  supabaseKey: "sb_publishable_pFBuDVZqXKatufWbZmW3yw_YpU9x…",
+  supabaseKey: "sb_publishable_pFBuDVZqXKatufWbZmW3yw_YpU9xpOO",
   bucket: "fotos"
 };
