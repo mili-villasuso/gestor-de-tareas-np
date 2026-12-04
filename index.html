@@ -98,11 +98,12 @@ main{padding:28px clamp(16px,3vw,40px) 80px;max-width:1380px;width:100%}
     <button type="button" data-go="tablero" data-v="tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18"/></svg>Tablero<span class="cnt" id="navCnt" hidden></span></button>
     <button type="button" data-go="historial" data-v="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historial</button>
   </nav>
+  <button class="sbtn" type="button" data-voz><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dictar tarea<kbd>Voz</kbd></button>
   <button class="sbtn" type="button" data-cmd><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Buscar<kbd>Ctrl K</kbd></button>
   <button class="btn pri" type="button" data-new><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nueva tarea</button>
   <div class="live" id="live"><i></i><span>Conectando…</span></div>
 </aside>
-<header class="mtop"><button type="button" class="logo" data-go="panel"><img src="logo.png" alt="Neumáticos Pons"></button><div class="live" id="live2"><i></i><span>Conectando…</span></div></header>
+<header class="mtop"><button type="button" class="logo" data-go="panel"><img src="logo.png" alt="Neumáticos Pons"></button><div class="mtr"><div class="live" id="live2"><i></i><span>Conectando…</span></div><button class="msrch" type="button" data-cmd aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button></div></header>
 
 <main>
 <div class="banner" id="banner" hidden></div>
@@ -393,7 +394,7 @@ td.t{font-weight:600}
   <button type="button" data-go="tablero" data-v="tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18"/></svg>Tablero</button>
   <button class="fab" type="button" data-new aria-label="Nueva tarea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   <button type="button" data-go="historial" data-v="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Historial</button>
-  <button class="mb2" type="button" data-cmd><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Buscar</button>
+  <button class="mb2" type="button" data-voz><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dictar</button>
 </nav>
 
 <style>
@@ -544,6 +545,21 @@ html.vt-view::view-transition-new(root){animation:.4s cubic-bezier(.2,.8,.2,1) b
  .card{padding:14px}
 }
 em.req{color:var(--red);font-style:normal}
+.mtr{display:flex;align-items:center;gap:10px}
+.vopen{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1.5px dashed rgb(215 12 18/.45);background:var(--redS);border-radius:16px;padding:14px 16px;color:var(--ink);transition:transform .15s}
+.vopen:active{transform:scale(.99)}
+.vopen svg{width:26px;height:26px;flex:none;color:#fff;background:var(--red);border-radius:50%;padding:10px;box-sizing:content-box;box-shadow:0 6px 16px rgb(215 12 18/.35)}
+.vopen b{display:block;font-size:16px}.vopen small{display:block;color:var(--mut);font-size:13px}
+.voz{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:12px;animation:up .3s var(--ease)}
+.vtop{display:flex;align-items:center;gap:14px}.vtop p{margin:0;font-size:14.5px;font-weight:600}
+.vmic{width:64px;height:64px;border-radius:50%;border:0;background:var(--ink);color:var(--card);display:grid;place-items:center;flex:none;position:relative}
+.vmic svg{width:28px;height:28px}
+.voz[data-st=rec] .vmic{background:var(--red);color:#fff;animation:vpulse 1.4s infinite}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 rgb(215 12 18/.55)}70%{box-shadow:0 0 0 18px rgb(215 12 18/0)}100%{box-shadow:0 0 0 0 rgb(215 12 18/0)}}
+.voz[data-st=manual] .vmic{display:none}
+.voz[data-st=done] .vtop p{color:var(--ok)}
+.voz textarea{min-height:84px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px;resize:vertical}
+.box.flashb{animation:flash 1.2s var(--ease)}
 .chip{position:relative}.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .chip .av{width:24px;height:24px;font-size:10.5px;margin-left:-4px}.chip:has(input:checked) .av{background:var(--red);color:#fff}
 .chip:disabled{opacity:.6;cursor:default}
@@ -577,11 +593,17 @@ em.req{color:var(--red);font-style:normal}
   <form id="fm" novalidate>
     <div class="dh"><h2 class="it" id="dT">Nueva tarea</h2><button type="button" class="x" data-close aria-label="Cerrar">×</button></div>
     <div class="db">
+      <button type="button" class="vopen" id="vOpen" data-newonly><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span><b>Dictar la tarea</b><small>Contá qué hay que hacer y la completo por vos</small></span></button>
+      <div class="voz" id="voz" hidden data-st="idle">
+        <div class="vtop"><button type="button" class="vmic" id="vMic" aria-label="Grabar o detener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><p id="vMsg"></p></div>
+        <textarea id="vTxt" rows="3" placeholder="Ej.: Reparar el elevador tijera en Colón A, es urgente, lo hace Franco para el viernes, presupuesto 80 mil"></textarea>
+        <button type="button" class="btn pri" id="vOk">Completar formulario</button>
+      </div>
       <div id="stWrap"><div class="stp" id="stp" role="group" aria-label="Estado"></div><button type="button" class="susp" id="susp"></button></div>
       <div class="box">
         <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Qué hay que hacer</h3>
         <label class="f w" id="lTit"><span>Tarea <em class="req">*</em></span><input class="big" name="titulo" required maxlength="160" placeholder="Ej.: Reparar elevador tijera" autocomplete="off"></label>
-        <div class="f w"><span>Área</span><div class="chips" id="cArea"></div></div>
+        <div class="f w"><span>Área <small id="areaHint" style="font-weight:500"></small></span><div class="chips" id="cArea"></div></div>
         <div class="f w" id="lSuc"><span>Sucursales <em class="req">*</em> <small style="font-weight:500">(podés elegir varias)</small></span><div class="chips" id="cSuc"></div></div>
         <div class="f w"><span>Prioridad</span><div class="chips" id="cPrio"></div></div>
       </div>
@@ -924,7 +946,8 @@ function openForm(t,prefill){
   for(const c of fm.querySelectorAll('[name=suc]'))c.checked=su.includes(c.value);
   people($('#cSol'),'solicita',d.solicita||(t?'':ls.get('pons-yo')||''));people($('#cResp'),'responsable',d.responsable||'','Sin asignar');
   fm.fechaEntrega.value=d.fechaEntrega||'';fm.monto.value=d.monto!=null&&d.monto!==''?String(d.monto).replace('.',','):'';fm.proveedor.value=d.proveedor||'';
-  for(const r of fm.querySelectorAll('[name=area]'))r.checked=r.value===(d.area||'Infraestructura');
+  for(const r of fm.querySelectorAll('[name=area]'))r.checked=r.value===(d.area||'');
+  areaManual=!!d.area;$('#areaHint').textContent=t?'':d.area?'':'Se elige sola mientras escribís la tarea';$('#vOpen').hidden=!!t||!canWrite;$('#voz').hidden=true;
   for(const r of fm.querySelectorAll('[name=prioridad]'))r.checked=r.value===(d.prioridad||'Media');
   for(const el of fm.querySelectorAll('input,select'))el.disabled=ro;
   $('#dT').textContent=t?(t.hist?'Tarea del historial':'Detalle de tarea'):'Nueva tarea';
@@ -947,7 +970,7 @@ function paintForm(){
 const closeDlg=()=>{pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];dlg.close()};
 dlg.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===dlg)closeDlg()});
 dlg.addEventListener('cancel',()=>{pending=[]});
-const readForm=()=>({titulo:fm.titulo.value.trim(),area:fm.querySelector('[name=area]:checked')?.value||'Otro',sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:(fm.querySelector('[name=solicita]:checked')||{}).value||'',responsable:(fm.querySelector('[name=responsable]:checked')||{}).value||'',prioridad:fm.querySelector('[name=prioridad]:checked')?.value||'Media',fechaEntrega:fm.fechaEntrega.value,monto:pMonto(fm.monto.value),proveedor:fm.proveedor.value.trim()});
+const readForm=()=>({titulo:fm.titulo.value.trim(),area:fm.querySelector('[name=area]:checked')?.value||classifyArea(fm.titulo.value)||'Otro',sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:(fm.querySelector('[name=solicita]:checked')||{}).value||'',responsable:(fm.querySelector('[name=responsable]:checked')||{}).value||'',prioridad:fm.querySelector('[name=prioridad]:checked')?.value||'Media',fechaEntrega:fm.fechaEntrega.value,monto:pMonto(fm.monto.value),proveedor:fm.proveedor.value.trim()});
 async function shrink(file){try{const b=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.82))||file}catch(e){return file}}
 async function upload(files){const ids=[];for(const f of files){try{const b=await shrink(f);ids.push(await assets.upload(b,/^image\/(png|jpeg|gif|webp)$/.test(b.type)?b.type:'image/jpeg'))}catch(e){console.error(e);toast(e&&e.code==='too_large'?'Una foto es demasiado grande.':e&&e.code==='unsupported_type'?'Formato de foto no admitido.':'No se pudo subir una foto: '+String(e&&e.message||'').slice(0,90))}}return ids}
 function formErr(m,field){const e=$('#fErr');e.textContent=m||'';e.hidden=!m;$$('#fm .f.bad').forEach(x=>x.classList.remove('bad'));if(field){field.classList.add('bad');field.scrollIntoView({block:'center',behavior:'smooth'})}}
@@ -1038,6 +1061,102 @@ view();
 
 /* ---------- arranque ---------- */
 fetch('historial.json').then(r=>r.json()).then(j=>{hist=Array.isArray(j)?j.map(fromHist):[];renderAll()}).catch(()=>toast('No se pudo cargar el historial.'));
+/* ---------- área automática + dictado por voz ---------- */
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const AREA_KW={
+  'Máquinas':['maquina','elevador','compresor','balanceadora','alineadora','desarmadora','enllantadora','desenllantadora','hidrolavadora','gato','crique','motor','bomba','generador','grupo electrogeno','aspiradora','lavadora','torno','soldadora','montacargas','autoelevador','rampa','prensa','cargador','vulcanizadora','calibradora','rectificadora','equipo','hidraulic','neumatic','fuga de aire','manguera','compres'],
+  'Herramientas':['herramienta','llave','pistola','destornillador','torquimetro','martillo','tubo','juego de','manometro','calibre','pinza','amoladora','taladro','mecha','tenaza','tester','multimetro','cricket','barreta','extractor','caja de','carro de herramientas','sacabocados','remachadora'],
+  'Infraestructura':['pint','techo','gotera','bano','puerta','porton','persiana','cartel','luz','luces','luminaria','reflector','electric','enchufe','tomacorriente','caneria','cano','agua','pared','piso','vidrio','ventana','aire acondicionado','calefact','matafuego','extintor','cerradura','reja','edificio','oficina','limpieza','plomer','cloaca','desague','camara','alarma','cocina','heladera','termotanque','galpon','vereda','estacionamiento','mostrador','silla','mueble','escritorio','tablero','iluminacion','humedad','revoque','cielorraso','bandera','fachada']};
+function classifyArea(text){const t=nrm(text);let best=null,score=0;for(const[a,kw]of Object.entries(AREA_KW)){let n=0;for(const k of kw)if(t.includes(k))n+=k.length>5?2:1;if(n>score){score=n;best=a}}return best}
+let areaManual=false;
+function setArea(a){for(const r of fm.querySelectorAll('[name=area]'))r.checked=r.value===a}
+function autoArea(){if(areaManual||cur)return;const a=classifyArea(fm.titulo.value);const h=$('#areaHint');if(a){setArea(a);h.textContent='Elegida automáticamente · tocá otra si no es correcta'}else h.textContent='Se elige sola mientras escribís la tarea'}
+fm.titulo.addEventListener('input',autoArea);
+$('#cArea').addEventListener('click',e=>{if(e.target.closest('.chip')){areaManual=true;$('#areaHint').textContent='Elegida por vos'}});
+
+const NUMW={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,quince:15,veinte:20,treinta:30};
+const DOW=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+function parseDictado(raw){
+  const t=' '+nrm(raw).replace(/[¿?¡!]/g,' ')+' ',out={};
+  /* sucursales */
+  const su=new Set();
+  if(/todas las sucursales|en todas/.test(t))MAIN4.forEach(x=>su.add(x));
+  if(/\bcws\b|c w s|\bcw\b/.test(t))su.add('CWS');
+  const ca=t.match(/colon\s*(a|b)\b(?:\s*y\s*(?:la\s*)?(?:colon\s*)?(a|b)\b)?/);
+  if(ca){su.add('NP Colón '+ca[1].toUpperCase());if(ca[2])su.add('NP Colón '+ca[2].toUpperCase())}else if(/\bcolon\b/.test(t)){su.add('NP Colón A');su.add('NP Colón B')}
+  if(/\brecta\b/.test(t))su.add('NP Recta');
+  if(/otra sucursal|otros lugares|\botros\b/.test(t)&&!su.size)su.add('Otros');
+  if(su.size)out.sucursales=[...su];
+  /* prioridad */
+  if(/urgente|urgencia|alta prioridad|prioridad alta|lo antes posible|cuanto antes|\bya mismo\b|importante/.test(t))out.prioridad='Alta';
+  else if(/baja prioridad|prioridad baja|cuando se pueda|sin apuro|no es urgente|cuando haya tiempo/.test(t))out.prioridad='Baja';
+  /* personas */
+  for(const p of EQUIPO){const first=nrm(p).split(' ')[0],alt=first==='nico'?'(?:nico|nicolas)':first;const re=new RegExp('\\b'+alt+'\\b','g');let m;while((m=re.exec(t))){const before=t.slice(Math.max(0,m.index-32),m.index);
+    if(/(pide|pidio|solicita|solicito|lo pide|la pide|pedido de|de parte de)\s*(el\s*|la\s*)?$/.test(before))out.solicita=out.solicita||p;
+    else if(/(hace|haga|encarga|encargue|ocupa|ocupe|resuelve|responsable|asigna[rd]?(?:sela|selo|la|lo)?\s*a?|para que lo haga|a cargo de|que lo vea|que la vea)\s*(el\s*|la\s*|a\s*)?$/.test(before))out.responsable=out.responsable||p;
+    else if(!out.responsable)out.responsable=p}}
+  /* fecha */
+  const today=hoy();let f=null,m;
+  if(/pasado manana/.test(t))f=addD(today,2);
+  else if(/\bmanana\b/.test(t))f=addD(today,1);
+  else if(/\bhoy\b/.test(t))f=today;
+  else if(/(semana que viene|proxima semana)/.test(t))f=addD(today,7);
+  else if((m=t.match(/en\s+(\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta)\s+(dia|dias|semana|semanas|mes|meses)\b/))){const n=+m[1]||NUMW[m[1]]||1;f=addD(today,n*(m[2].startsWith('semana')?7:m[2].startsWith('mes')?30:1))}
+  else if((m=t.match(/\b(\d{1,2})\s*(?:\/|de\s+)(\d{1,2}|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/))){const mi=isNaN(+m[2])?['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'].indexOf(m[2]==='setiembre'?'septiembre':m[2]):+m[2]-1;const now=new Date();let d=new Date(now.getFullYear(),mi,+m[1]);if(ymd(d)<today)d=new Date(now.getFullYear()+1,mi,+m[1]);if(mi>=0&&mi<12)f=ymd(d)}
+  else if((m=t.match(/\b(?:el|este|para el|hasta el)\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/))){const now=new Date(),w=DOW.indexOf(m[1]);let diff=(w-now.getDay()+7)%7||7;f=addD(today,diff)}
+  else if((m=t.match(/\b(?:el|para el|hasta el)\s+(\d{1,2})\b(?!\s*(?:mil|pesos|\$))/))){const now=new Date();let d=new Date(now.getFullYear(),now.getMonth(),+m[1]);if(ymd(d)<today)d=new Date(now.getFullYear(),now.getMonth()+1,+m[1]);f=ymd(d)}
+  if(f)out.fechaEntrega=f;
+  /* monto */
+  if((m=t.match(/(\d+(?:[.,]\d+)?)\s*(millon|millones|palos)/)))out.monto=Math.round(parseFloat(m[1].replace(',','.'))*1e6);
+  else if((m=t.match(/(\d+(?:[.,]\d+)?)\s*(mil|lucas|k)\b/)))out.monto=Math.round(parseFloat(m[1].replace(',','.'))*1e3);
+  else if((m=t.match(/\$\s*([\d.,]+)|([\d.,]{3,})\s*(?:pesos|\$)/))){const v=pMonto(m[1]||m[2]);if(v)out.monto=v}
+  else if((m=t.match(/\b(un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta)\s+mil\b/)))out.monto=NUMW[m[1]]*1000;
+  /* proveedor */
+  if((m=raw.match(/proveedor\s+(?:es\s+|seria\s+|sería\s+)?([A-ZÁÉÍÓÚÑa-záéíóúñ0-9][\wÁÉÍÓÚÑáéíóúñ.&-]*(?:\s+[A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñ.&-]*)?)/i)))out.proveedor=m[1].replace(/[.,]$/,'');
+  /* título */
+  let s=raw.trim().replace(/^\s*(?:nueva tarea|crear (?:una )?tarea|tarea)\s*(?:de|para|:)?\s*/i,'').replace(/^\s*(?:hola[, ]*)?(?:hay que|tenemos que|habria que|habría que|necesito que|necesitamos que|necesito|necesitamos|quiero que|por favor)\s*(?:se\s+)?/i,'');
+  const cut=nrm(s).search(/[.;]| en (?:la )?(?:sucursal|cws|colon|recta|todas)| (?:para|hasta) (?:el|la|manana|hoy|pasado|la semana|el lunes)| para manana| lo (?:hace|tiene que hacer|haga)| que (?:lo|la) (?:haga|vea|resuelva|arregle|revise)| (?:para|de|del) (?:la )?(?:sucursal|cws|colon|recta)| (?:es )?urgente| prioridad| (?:lo |la )?(?:pide|pidio|solicita|solicito)| responsable| presupuesto| (?:cuesta|sale|vale) | proveedor| \$| con un costo| asignar/);
+  s=(cut>3?s.slice(0,cut):s).replace(/[,\s]+$/,'').trim();
+  if(s.length>90)s=s.slice(0,90).replace(/\s+\S*$/,'')+'…';
+  out.titulo=s.charAt(0).toUpperCase()+s.slice(1);
+  out.area=classifyArea(raw);
+  return out;
+}
+function applyDictado(raw){
+  const d=parseDictado(raw),done=[];
+  if(d.titulo){fm.titulo.value=d.titulo;done.push('tarea')}
+  if(d.area){setArea(d.area);areaManual=false;$('#areaHint').textContent='Elegida automáticamente · tocá otra si no es correcta';done.push('área')}
+  if(d.sucursales){for(const c of fm.querySelectorAll('[name=suc]'))c.checked=d.sucursales.includes(c.value);done.push('sucursal')}
+  if(d.prioridad){for(const r of fm.querySelectorAll('[name=prioridad]'))r.checked=r.value===d.prioridad;done.push('prioridad')}
+  if(d.solicita){people($('#cSol'),'solicita',d.solicita);done.push('quién la pide')}
+  if(d.responsable){people($('#cResp'),'responsable',d.responsable,'Sin asignar');done.push('quién la hace')}
+  if(d.fechaEntrega){fm.fechaEntrega.value=d.fechaEntrega;paintQD();done.push('fecha')}
+  if(d.monto){fm.monto.value=String(d.monto);done.push('monto')}
+  if(d.proveedor){fm.proveedor.value=d.proveedor;done.push('proveedor')}
+  $('#nTxt').value=raw.trim();
+  return done;
+}
+/* grabación */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recOn=false,recFinal='';
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function vState(st,msg){const v=$('#voz');v.dataset.st=st;$('#vMsg').textContent=msg}
+function startDictado(){
+  $('#voz').hidden=false;$('#vOpen').hidden=true;$('#vTxt').value='';recFinal='';
+  if(!SR){vState('manual','Tu navegador no graba voz directamente. Tocá el micrófono de tu teclado 🎤, dictá la tarea y después tocá “Completar”.');$('#vTxt').focus();return}
+  try{rec=new SR();rec.lang='es-AR';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1}catch(e){vState('manual','No se pudo usar el micrófono. Dictá con el micrófono del teclado y tocá “Completar”.');return}
+  rec.onresult=e=>{let inter='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)recFinal+=r[0].transcript+' ';else inter+=r[0].transcript}$('#vTxt').value=(recFinal+inter).replace(/\s+/g,' ').trim()};
+  rec.onerror=e=>{recOn=false;if(e.error==='not-allowed'||e.error==='service-not-allowed')vState('manual','El navegador no dio permiso para usar el micrófono. Permitilo en el candado de la barra de direcciones, o dictá con el micrófono del teclado y tocá “Completar”.');else if(e.error==='no-speech')vState('idle','No escuché nada. Tocá el micrófono y probá de nuevo.');else vState('idle','Se cortó la grabación ('+e.error+'). Tocá el micrófono para seguir.')};
+  rec.onend=()=>{if(recOn){recOn=false;if($('#vTxt').value.trim()){vState('idle','Listo. Revisá el texto y tocá “Completar”, o seguí grabando.');completarDictado()}else vState('idle','Tocá el micrófono para empezar a hablar.')}};
+  try{rec.start();recOn=true;vState('rec','Te escucho… contá la tarea: qué hay que hacer, dónde, quién la hace y para cuándo.')}catch(e){vState('manual','No se pudo iniciar la grabación. Dictá con el micrófono del teclado y tocá “Completar”.')}
+}
+function stopDictado(){if(rec&&recOn){try{rec.stop()}catch(e){}}}
+function completarDictado(){const raw=$('#vTxt').value.trim();if(!raw){vState($('#voz').dataset.st==='manual'?'manual':'idle','Primero dictá o escribí la tarea.');return}const done=applyDictado(raw);vState('done',done.length?'Completé: '+done.join(', ')+'. Revisá y tocá Guardar.':'No pude reconocer los datos; revisá el formulario.');formErr('');$$('#fm .box').forEach(b=>b.classList.remove('flashb'));requestAnimationFrame(()=>$$('#fm .box').forEach(b=>b.classList.add('flashb')))}
+$('#vMic').addEventListener('click',()=>{if(recOn)stopDictado();else startDictado()});
+$('#vOk').addEventListener('click',()=>{stopDictado();completarDictado()});
+$('#vOpen').addEventListener('click',()=>startDictado());
+document.addEventListener('click',e=>{if(e.target.closest('[data-voz]')){if(!db||!canWrite){toast('Conectando con la base…');return}if(!dlg.open)openForm(null);setTimeout(startDictado,120)}});
+dlg.addEventListener('close',()=>{stopDictado();$('#voz').hidden=true});
+
 /* ---------- efectos ---------- */
 {const sp=$('#splash');let seen=null;try{seen=sessionStorage.getItem('np-intro')}catch(e){}
  if(seen||RM){sp.remove();document.body.classList.remove('intro')}else{try{sessionStorage.setItem('np-intro','1')}catch(e){}setTimeout(()=>{sp.classList.add('out');document.body.classList.remove('intro');statKey='';$$('[data-count]').forEach(e=>{e.dataset.v=0});renderAll();setTimeout(()=>sp.remove(),900)},1250)}}
