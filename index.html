@@ -595,6 +595,12 @@ em.req{color:var(--red);font-style:normal}
  .sect{margin-top:28px}
  .vh h1{font-size:30px}
 }
+.chip.addc{border-style:dashed;color:var(--red);border-color:rgb(215 12 18/.45)}
+.chip.addc:hover{background:var(--redS)}
+.addw{display:inline-flex;gap:6px;align-items:center;flex:1 1 260px;animation:up .25s var(--ease)}
+.addw input{flex:1;min-height:44px!important;padding:0 12px!important}
+.addw .btn{min-height:44px;padding:0 14px}
+.f textarea[name=observaciones]{min-height:90px;resize:vertical}
 </style>
 <dialog id="dlg" aria-labelledby="dT">
   <form id="fm" novalidate>
@@ -628,10 +634,14 @@ em.req{color:var(--red);font-style:normal}
         <label class="f">Proveedor<input name="proveedor" list="dlProv" autocomplete="off"></label>
       </div>
       <div class="box">
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Observaciones</h3>
+        <label class="f w"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Observaciones</span><textarea name="observaciones" rows="3" placeholder="Cualquier dato extra: medidas, modelo, cómo se accede, contacto del técnico…"></textarea></label>
+      </div>
+      <div class="box">
         <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotos</h3>
         <div class="gal" id="gal"></div>
       </div>
-      <div class="box">
+      <div class="box" id="bitBox">
         <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>Bitácora</h3>
         <div class="tl" id="notes"></div>
         <div class="nadd" id="nadd"><textarea id="nTxt" rows="2" placeholder="Agregar avance, presupuesto, pendiente…"></textarea><button type="button" class="btn" id="nBtn">Agregar</button></div>
@@ -687,6 +697,10 @@ const ini=s=>String(s||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')
 const nowISO=()=>new Date().toISOString();
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* colaboradores: los de config + los agregados a mano + los que ya figuran en tareas */
+const extraGet=()=>{try{const x=JSON.parse(ls.get('pons-extra')||'[]');return Array.isArray(x)?x.filter(n=>typeof n==='string'&&n.trim()):[]}catch(e){return[]}};
+const team=()=>{const s=new Set(EQUIPO),seen=new Set(EQUIPO.map(n=>n.toLowerCase()));const add=n=>{n=String(n||'').trim();if(n&&!seen.has(n.toLowerCase())){seen.add(n.toLowerCase());s.add(n)}};extraGet().forEach(add);for(const t of tasks){add(t.solicita);add(t.responsable)}return[...s]};
+const nameFix=s=>String(s||'').replace(/\s+/g,' ').trim().slice(0,60).replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
 
 let tasks=[],hist=[],db=null,assets=null,canWrite=true,loaded=false,activeCol='Hacer',flashId=null;
 const filt={q:'',suc:'',resp:'',area:''};
@@ -700,8 +714,8 @@ function fail(e){console.error(e);const c=e&&e.code;toast(c==='quota_exceeded'?'
 function countUp(el,to,fmt=String){const from=+el.dataset.v||0;el.dataset.v=to;if(RM||from===to){el.textContent=fmt(to);return}const t0=performance.now(),d=900;const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 
 /* datos */
-const fromHist=h=>{const su=mapOld(h.s);return{id:h.id,hist:true,titulo:h.t,area:h.a,sucursales:su,sucursal:sucLabel(su),solicita:h.q,responsable:'',prioridad:h.p,estado:h.st,fechaSolicitud:h.f,fechaEntrega:h.e,monto:h.m,proveedor:h.pv,notas:h.o?h.o.split(/\s*\/\/\s*/).filter(Boolean).map(x=>({txt:x})):[],fotos:[]}};
-const fromDoc=(id,x)=>{x=x||{};const su=Array.isArray(x.sucursales)?x.sucursales.filter(v=>typeof v==='string'):mapOld(String(x.sucursal||''));return{id,titulo:String(x.titulo||''),area:String(x.area||'Otro'),sucursales:su,sucursal:sucLabel(su),solicita:String(x.solicita||''),responsable:String(x.responsable||''),prioridad:String(x.prioridad||'Media'),estado:String(x.estado||'Hacer'),fechaSolicitud:String(x.fechaSolicitud||''),fechaEntrega:String(x.fechaEntrega||''),monto:typeof x.monto==='number'?x.monto:null,proveedor:String(x.proveedor||''),descripcion:String(x.descripcion||''),notas:Array.isArray(x.notas)?x.notas.filter(n=>n&&typeof n.txt==='string'):[],fotos:Array.isArray(x.fotos)?x.fotos.filter(f=>typeof f==='string'&&db.okPhoto(f)):[],creado:String(x.creado||''),actualizado:String(x.actualizado||''),completado:String(x.completado||'')}};
+const fromHist=h=>{const su=mapOld(h.s);return{id:h.id,hist:true,titulo:h.t,area:h.a,sucursales:su,sucursal:sucLabel(su),solicita:h.q,responsable:'',prioridad:h.p,estado:h.st,fechaSolicitud:h.f,fechaEntrega:h.e,monto:h.m,proveedor:h.pv,notas:[],observaciones:h.o?h.o.split(/\s*\/\/\s*/).filter(Boolean).join('\n'):'',fotos:[]}};
+const fromDoc=(id,x)=>{x=x||{};const su=Array.isArray(x.sucursales)?x.sucursales.filter(v=>typeof v==='string'):mapOld(String(x.sucursal||''));return{id,titulo:String(x.titulo||''),area:String(x.area||'Otro'),sucursales:su,sucursal:sucLabel(su),solicita:String(x.solicita||''),responsable:String(x.responsable||''),prioridad:String(x.prioridad||'Media'),estado:String(x.estado||'Hacer'),fechaSolicitud:String(x.fechaSolicitud||''),fechaEntrega:String(x.fechaEntrega||''),monto:typeof x.monto==='number'?x.monto:null,proveedor:String(x.proveedor||''),descripcion:String(x.descripcion||''),observaciones:String(x.observaciones||''),notas:Array.isArray(x.notas)?x.notas.filter(n=>n&&typeof n.txt==='string'):[],fotos:Array.isArray(x.fotos)?x.fotos.filter(f=>typeof f==='string'&&db.okPhoto(f)):[],creado:String(x.creado||''),actualizado:String(x.actualizado||''),completado:String(x.completado||'')}};
 const all=()=>tasks.concat(hist);
 const byId=id=>all().find(t=>t.id===id);
 const pRank={Alta:0,Media:1,Baja:2};
@@ -874,7 +888,7 @@ $('#cMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if
 $('#cCmp').addEventListener('change',e=>{cCmp=e.target.checked;renderStats(true)});
 
 /* ---------- tablero ---------- */
-function visible(t){const q=filt.q.trim().toLowerCase();if(q&&!(t.titulo+' '+t.proveedor+' '+t.sucursal+' '+(t.descripcion||'')+' '+t.notas.map(n=>n.txt).join(' ')).toLowerCase().includes(q))return false;return(!filt.suc||t.sucursales.includes(filt.suc))&&(!filt.area||t.area===filt.area)&&(!filt.resp||t.responsable===filt.resp)}
+function visible(t){const q=filt.q.trim().toLowerCase();if(q&&!(t.titulo+' '+t.proveedor+' '+t.sucursal+' '+(t.descripcion||'')+' '+(t.observaciones||'')+' '+t.notas.map(n=>n.txt).join(' ')).toLowerCase().includes(q))return false;return(!filt.suc||t.sucursales.includes(filt.suc))&&(!filt.area||t.area===filt.area)&&(!filt.resp||t.responsable===filt.resp)}
 function card(t,i){
   const du=dueInfo(t);let foot=du?'<span class="due '+du[0]+'">'+esc(du[1])+'</span>':t.estado==='Completo'&&t.completado?'<span class="due">✓ '+fmtD(t.completado.slice(0,10))+'</span>':'<span class="due">Sin fecha</span>';
   const next=t.estado==='Hacer'?['En proceso','Empezar →']:t.estado==='En proceso'?['Completo','Terminar ✓']:t.estado==='Suspendida'?['Hacer','Retomar']:null;
@@ -914,7 +928,7 @@ function renderHist(){
   const ys=years(all()),hy=$('#hy');
   if(hy.options.length!==ys.length+1){const c=hy.value;hy.innerHTML='<option value="">Todos los años</option>'+ys.map(y=>'<option>'+y+'</option>').join('');hy.value=c}
   const q=$('#hq').value.trim().toLowerCase(),y=hy.value,s=$('#hs').value,e=$('#he').value;
-  const list=all().filter(t=>!isOpen(t)&&(!y||(t.fechaSolicitud||'').startsWith(y))&&(!s||t.sucursales.includes(s))&&(!e||t.estado===e)&&(!q||(t.titulo+' '+t.proveedor+' '+t.solicita+' '+t.notas.map(n=>n.txt).join(' ')).toLowerCase().includes(q))).sort((a,b)=>(b.fechaSolicitud||'').localeCompare(a.fechaSolicitud||''));
+  const list=all().filter(t=>!isOpen(t)&&(!y||(t.fechaSolicitud||'').startsWith(y))&&(!s||t.sucursales.includes(s))&&(!e||t.estado===e)&&(!q||(t.titulo+' '+t.proveedor+' '+t.solicita+' '+(t.observaciones||'')+' '+t.notas.map(n=>n.txt).join(' ')).toLowerCase().includes(q))).sort((a,b)=>(b.fechaSolicitud||'').localeCompare(a.fechaSolicitud||''));
   $('#hiSub').textContent=list.length+' tareas cerradas · '+money(list.reduce((s,t)=>s+(t.monto||0),0))+' invertidos';
   $('#hb').innerHTML=list.slice(0,hShown).map(t=>{const st=stInfo(t.estado);return '<tr data-id="'+esc(t.id)+'" tabindex="0"><td class="d">'+fmtD(t.fechaSolicitud)+'</td><td class="t">'+esc(t.titulo)+'</td><td><span class="ar">'+(ICON[t.area]||ICON.Otro)+esc(t.area)+'</span></td><td>'+esc(t.sucursal)+'</td><td>'+esc(t.solicita)+'</td><td><span class="tag" style="--c:'+st[2]+'"><i></i>'+esc(t.estado)+'</span></td><td class="n">'+money(t.monto)+'</td></tr>'}).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--mut)">No hay resultados.</td></tr>';
   $('#hMore').hidden=list.length<=hShown;
@@ -938,7 +952,20 @@ function renderAll(){
 /* ---------- formulario ---------- */
 const fm=$('#fm'),dlg=$('#dlg');let cur=null,pending=[];
 $('#cSuc').innerHTML=SUCS.map(s=>'<label class="chip"><input type="checkbox" name="suc" value="'+s+'">'+I_PIN+s+'</label>').join('');
-function people(box,name,val,none){const L=EQUIPO.slice();if(val&&!L.includes(val))L.push(val);box.innerHTML=(none?'<label class="chip"><input type="radio" name="'+name+'" value=""'+(!val?' checked':'')+'>'+none+'</label>':'')+L.map(p=>'<label class="chip"><input type="radio" name="'+name+'" value="'+esc(p)+'"'+(p===val?' checked':'')+'><span class="av">'+esc(ini(p))+'</span>'+esc(p)+'</label>').join('')}
+let formRO=false;
+function people(box,name,val,none){const L=team();if(val&&!L.includes(val))L.push(val);box.dataset.pn=name;box.dataset.none=none||'';box.innerHTML=(none?'<label class="chip"><input type="radio" name="'+name+'" value=""'+(!val?' checked':'')+(formRO?' disabled':'')+'>'+none+'</label>':'')+L.map(p=>'<label class="chip"><input type="radio" name="'+name+'" value="'+esc(p)+'"'+(p===val?' checked':'')+(formRO?' disabled':'')+'><span class="av">'+esc(ini(p))+'</span>'+esc(p)+'</label>').join('')+(formRO?'':'<button type="button" class="chip addc" data-addp>'+SV('<path d="M12 5v14M5 12h14"/>')+'Agregar</button>')}
+function addPerson(box,raw){const n=nameFix(raw);if(!n)return false;const ex=team().find(x=>x.toLowerCase()===n.toLowerCase());const v=ex||n;if(!ex){const L=extraGet();L.push(v);ls.set('pons-extra',JSON.stringify(L))}
+  for(const b of [$('#cSol'),$('#cResp')]){if(b===box)continue;const c=b.querySelector('input:checked');people(b,b.dataset.pn,c?c.value:'',b.dataset.none)}
+  people(box,box.dataset.pn,v,box.dataset.none);toast(ex?'“'+v+'” ya estaba en la lista':'“'+v+'” agregado a la lista');return true}
+function commitAdds(){for(const w of $$('#fm .addw')){const i=w.querySelector('input');if(i&&i.value.trim())addPerson(w.closest('.chips'),i.value)}}
+$('#fm').addEventListener('click',e=>{
+  const a=e.target.closest('[data-addp]');
+  if(a){const box=a.closest('.chips');a.outerHTML='<span class="addw"><input type="text" maxlength="60" placeholder="Nombre del colaborador" autocomplete="off" aria-label="Nombre del colaborador nuevo"><button type="button" class="btn pri" data-addok>OK</button></span>';box.querySelector('.addw input').focus();return}
+  const ok=e.target.closest('[data-addok]');if(ok){const w=ok.closest('.addw'),box=w.closest('.chips'),i=w.querySelector('input');if(!addPerson(box,i.value))i.focus()}
+});
+$('#fm').addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('.addw input');if(!i)return;
+  if(e.key==='Enter'){e.preventDefault();const box=i.closest('.chips');if(!addPerson(box,i.value))i.focus()}
+  else if(e.key==='Escape'){e.preventDefault();const box=i.closest('.chips'),c=box.querySelector('input[type=radio]:checked');people(box,box.dataset.pn,c?c.value:'',box.dataset.none)}});
 const QD=[['Hoy',0],['Mañana',1],['En 3 días',3],['En 1 semana',7],['En 2 semanas',14],['Sin fecha',null]];
 function paintQD(){const v=fm.fechaEntrega.value,ro=fm.fechaEntrega.disabled;$('#cFecha').innerHTML=QD.map(([l,n])=>{const d=n==null?'':addD(hoy(),n);return '<button type="button" class="chip" data-qd="'+d+'" aria-pressed="'+(v===d)+'"'+(ro?' disabled':'')+'>'+l+'</button>'}).join('')}
 $('#cFecha').addEventListener('click',e=>{const b=e.target.closest('[data-qd]');if(!b)return;fm.fechaEntrega.value=b.dataset.qd;paintQD()});
@@ -948,22 +975,22 @@ $('#cPrio').innerHTML=PRIOS.map(p=>'<label class="chip"><input type="radio" name
 $('#stp').innerHTML=ESTADOS.slice(0,3).map((e,i)=>'<button type="button" class="'+(i===2?'cmp':'')+'" data-st="'+e[0]+'">'+e[1]+'<small>'+['Paso 1','Paso 2','Paso 3'][i]+'</small></button>').join('');
 function openForm(t,prefill){
   cur=t||null;pending=[];
-  const ro=!!(t&&t.hist)||!canWrite,d=t||prefill||{};
+  const ro=!!(t&&t.hist)||!canWrite,d=t||prefill||{};formRO=ro;
   fm.reset();
   fm.titulo.value=d.titulo||'';
   let su=d.sucursales||null;if(!su){try{su=JSON.parse(ls.get('pons-sucs')||'[]')}catch(e){su=[]}}
   for(const c of fm.querySelectorAll('[name=suc]'))c.checked=su.includes(c.value);
   people($('#cSol'),'solicita',d.solicita||(t?'':ls.get('pons-yo')||''));people($('#cResp'),'responsable',d.responsable||'','Sin asignar');
-  fm.fechaEntrega.value=d.fechaEntrega||'';fm.monto.value=d.monto!=null&&d.monto!==''?String(d.monto).replace('.',','):'';fm.proveedor.value=d.proveedor||'';fm.descripcion.value=d.descripcion||'';$('#tHint').hidden=true;tUndo=null;
+  fm.fechaEntrega.value=d.fechaEntrega||'';fm.monto.value=d.monto!=null&&d.monto!==''?String(d.monto).replace('.',','):'';fm.proveedor.value=d.proveedor||'';fm.descripcion.value=d.descripcion||'';fm.observaciones.value=d.observaciones||'';$('#tHint').hidden=true;tUndo=null;
   for(const r of fm.querySelectorAll('[name=area]'))r.checked=r.value===(d.area||'');
   areaManual=!!d.area;$('#areaHint').textContent=t?'':d.area?'':'Se elige sola mientras escribís la tarea';$('#vOpen').hidden=!!t||!canWrite;$('#voz').hidden=true;
   for(const r of fm.querySelectorAll('[name=prioridad]'))r.checked=r.value===(d.prioridad||'Media');
-  for(const el of fm.querySelectorAll('input,select,textarea[name=descripcion]'))el.disabled=ro;
+  for(const el of fm.querySelectorAll('input,select,textarea[name=descripcion],textarea[name=observaciones]'))el.disabled=ro;
   $('#dT').textContent=t?(t.hist?'Tarea del historial':'Detalle de tarea'):'Nueva tarea';
   $('#stWrap').hidden=!t||t.hist;
   $('#dDel').hidden=!t||t.hist||!canWrite;$('#dSave').hidden=ro;
   $('#dReopen').hidden=!(t&&!isOpen(t)&&canWrite&&db);
-  $('#nadd').hidden=ro;$('#nTxt').value='';$('#nBtn').hidden=!t;
+  $('#nadd').hidden=ro;$('#bitBox').hidden=!t;$('#nTxt').value='';$('#nBtn').hidden=!t;
   $('#nTxt').placeholder=t?'Agregar avance, presupuesto, pendiente…':'Observaciones iniciales (opcional)';
   paintQD();formErr('');paintForm();dlg.showModal();
   if(!t)setTimeout(()=>{fm.titulo.focus();const v=fm.titulo.value;fm.titulo.setSelectionRange(v.length,v.length)},60);
@@ -979,7 +1006,7 @@ function paintForm(){
 const closeDlg=()=>{pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];dlg.close()};
 dlg.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===dlg)closeDlg()});
 dlg.addEventListener('cancel',()=>{pending=[]});
-const readForm=()=>({titulo:fm.titulo.value.trim(),area:fm.querySelector('[name=area]:checked')?.value||classifyArea(fm.titulo.value)||'Otro',sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:(fm.querySelector('[name=solicita]:checked')||{}).value||'',responsable:(fm.querySelector('[name=responsable]:checked')||{}).value||'',prioridad:fm.querySelector('[name=prioridad]:checked')?.value||'Media',fechaEntrega:fm.fechaEntrega.value,monto:pMonto(fm.monto.value),proveedor:fm.proveedor.value.trim(),descripcion:fm.descripcion.value.trim()});
+const readForm=()=>({titulo:fm.titulo.value.trim(),area:fm.querySelector('[name=area]:checked')?.value||classifyArea(fm.titulo.value)||'Otro',sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:(fm.querySelector('[name=solicita]:checked')||{}).value||'',responsable:(fm.querySelector('[name=responsable]:checked')||{}).value||'',prioridad:fm.querySelector('[name=prioridad]:checked')?.value||'Media',fechaEntrega:fm.fechaEntrega.value,monto:pMonto(fm.monto.value),proveedor:fm.proveedor.value.trim(),descripcion:fm.descripcion.value.trim(),observaciones:fm.observaciones.value.trim()});
 async function shrink(file){try{const b=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.82))||file}catch(e){return file}}
 async function upload(files){const ids=[];for(const f of files){try{const b=await shrink(f);ids.push(await assets.upload(b,/^image\/(png|jpeg|gif|webp)$/.test(b.type)?b.type:'image/jpeg'))}catch(e){console.error(e);toast(e&&e.code==='too_large'?'Una foto es demasiado grande.':e&&e.code==='unsupported_type'?'Formato de foto no admitido.':'No se pudo subir una foto: '+String(e&&e.message||'').slice(0,90))}}return ids}
 function formErr(m,field){const e=$('#fErr');e.textContent=m||'';e.hidden=!m;$$('#fm .f.bad').forEach(x=>x.classList.remove('bad'));if(field){field.classList.add('bad');field.scrollIntoView({block:'center',behavior:'smooth'})}}
@@ -989,7 +1016,7 @@ fm.addEventListener('input',e=>{const f=e.target.closest('.f.bad');if(f){f.class
 fm.addEventListener('submit',async e=>{
   e.preventDefault();formErr('');
   if(!db){formErr(loaded?'No hay conexión con la base de datos, así que no se puede guardar. Mirá el aviso rojo de arriba de la pantalla.':'Todavía se está conectando con la base de datos. Esperá unos segundos y tocá Guardar de nuevo.');return}
-  const d=readForm();
+  commitAdds();const d=readForm();
   if(!d.titulo){formErr('Falta completar qué hay que hacer.',$('#lTit'));return}
   if(!d.sucursales.length){formErr('Elegí al menos una sucursal.',$('#lSuc'));return}
   if(d.solicita)ls.set('pons-yo',d.solicita);ls.set('pons-sucs',JSON.stringify(d.sucursales));
@@ -1100,7 +1127,7 @@ function parseDictado(raw){
   if(/urgente|urgencia|alta prioridad|prioridad alta|lo antes posible|cuanto antes|\bya mismo\b|importante/.test(t))out.prioridad='Alta';
   else if(/baja prioridad|prioridad baja|cuando se pueda|sin apuro|no es urgente|cuando haya tiempo/.test(t))out.prioridad='Baja';
   /* personas */
-  for(const p of EQUIPO){const first=nrm(p).split(' ')[0],alt=first==='nico'?'(?:nico|nicolas)':first;const re=new RegExp('\\b'+alt+'\\b','g');let m;while((m=re.exec(t))){const before=t.slice(Math.max(0,m.index-32),m.index);
+  for(const p of team()){const first=nrm(p).split(' ')[0].replace(/[^\w]/g,''),alt=first==='nico'?'(?:nico|nicolas)':first;if(!first)continue;const re=new RegExp('\\b'+alt+'\\b','g');let m;while((m=re.exec(t))){const before=t.slice(Math.max(0,m.index-32),m.index);
     if(/(pide|pidio|solicita|solicito|lo pide|la pide|pedido de|de parte de)\s*(el\s*|la\s*)?$/.test(before))out.solicita=out.solicita||p;
     else if(/(hace|haga|encarga|encargue|ocupa|ocupe|resuelve|responsable|asigna[rd]?(?:sela|selo|la|lo)?\s*a?|para que lo haga|a cargo de|que lo vea|que la vea)\s*(el\s*|la\s*|a\s*)?$/.test(before))out.responsable=out.responsable||p;
     else if(!out.responsable)out.responsable=p}}
@@ -1182,7 +1209,7 @@ function iaPrompt(texto){
   '- "area": una de '+JSON.stringify(AREAS)+'. Máquinas = equipos del taller (elevadores, compresores, balanceadoras, alineadoras, desarmadoras, hidrolavadoras, gatos). Herramientas = herramientas de mano y su compra. Infraestructura = edificio, electricidad, luces, pintura, plomería, techos, puertas, portones, carteles, limpieza, matafuegos.\n'+
   '- "sucursales": lista con las mencionadas, solo de '+JSON.stringify(SUCS)+'. "Colón" sin letra = las dos Colón. "Todas las sucursales" = CWS, NP Colón A, NP Colón B y NP Recta. Si no se menciona ninguna, lista vacía.\n'+
   '- "prioridad": "Alta" si es urgente, peligroso o frena el trabajo; "Baja" si dice que no hay apuro; si no, "Media".\n'+
-  '- "solicita" y "responsable": solo nombres exactos de '+JSON.stringify(EQUIPO)+' (reconocé nombres de pila o apodos). "solicita" = quien la pide; "responsable" = quien la hace. Cadena vacía si no se dice.\n'+
+  '- "solicita" y "responsable": solo nombres exactos de '+JSON.stringify(team())+' (reconocé nombres de pila o apodos). "solicita" = quien la pide; "responsable" = quien la hace. Cadena vacía si no se dice.\n'+
   '- "fechaEntrega": fecha límite en formato AAAA-MM-DD calculada desde hoy, o cadena vacía.\n'+
   '- "monto": número en pesos argentinos ("80 mil" = 80000), 0 si no se dice.\n'+
   '- "proveedor": nombre del proveedor si se menciona, si no cadena vacía.\n\n'+
@@ -1195,8 +1222,8 @@ function iaClean(o){
   if(AREAS.includes(o.area))r.area=o.area;
   if(Array.isArray(o.sucursales)){const su=o.sucursales.filter(x=>SUCS.includes(x));if(su.length)r.sucursales=su}
   if(PRIOS.includes(o.prioridad))r.prioridad=o.prioridad;
-  if(EQUIPO.includes(o.solicita))r.solicita=o.solicita;
-  if(EQUIPO.includes(o.responsable))r.responsable=o.responsable;
+  const TM=team();if(TM.includes(o.solicita))r.solicita=o.solicita;
+  if(TM.includes(o.responsable))r.responsable=o.responsable;
   if(/^\d{4}-\d{2}-\d{2}$/.test(s(o.fechaEntrega)))r.fechaEntrega=o.fechaEntrega;
   const m=Number(o.monto);if(m>0&&m<1e10)r.monto=Math.round(m);
   if(s(o.proveedor))r.proveedor=s(o.proveedor).slice(0,60);
@@ -1211,7 +1238,7 @@ async function interpretarIA(texto){
   }
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
   try{
-    const r=await fetch('api/interpretar',{method:'POST',headers:{'content-type':'application/json'},signal:ac.signal,body:JSON.stringify({texto:texto.slice(0,2000),hoy:hoy(),dia:DIAS[new Date().getDay()],equipo:EQUIPO,sucursales:SUCS,areas:AREAS})});
+    const r=await fetch('api/interpretar',{method:'POST',headers:{'content-type':'application/json'},signal:ac.signal,body:JSON.stringify({texto:texto.slice(0,2000),hoy:hoy(),dia:DIAS[new Date().getDay()],equipo:team(),sucursales:SUCS,areas:AREAS})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error([404,405,501].includes(r.status)?'la IA todavía no está configurada':(j.error||('la IA respondió con error '+r.status)));
     return iaClean(j);
