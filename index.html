@@ -601,11 +601,14 @@ em.req{color:var(--red);font-style:normal}
 .addw input{flex:1;min-height:44px!important;padding:0 12px!important}
 .addw .btn{min-height:44px;padding:0 14px}
 .f textarea[name=observaciones]{min-height:90px;resize:vertical}
+.drafth{display:flex;flex-wrap:nowrap;align-items:center;gap:6px 12px;background:light-dark(#fff7e6,#2a2010);border:1px solid light-dark(#f3d9a4,#5a4520);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600;animation:up .3s var(--ease)}
+.drafth button{margin-left:auto;border:0;background:none;color:var(--mut);text-decoration:underline;font-size:13.5px;font-weight:600;min-height:36px;padding:0 4px}
 </style>
 <dialog id="dlg" aria-labelledby="dT">
   <form id="fm" novalidate>
     <div class="dh"><h2 class="it" id="dT">Nueva tarea</h2><button type="button" class="x" data-close aria-label="Cerrar">×</button></div>
     <div class="db">
+      <div class="drafth" id="drafth" hidden><span>📝 Recuperé tu tarea sin terminar</span><button type="button" id="draftX">Borrar y empezar</button></div>
       <button type="button" class="vopen" id="vOpen" data-newonly><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span><b>Dictar la tarea</b><small>Contá qué hay que hacer y la completo por vos</small></span></button>
       <div class="voz" id="voz" hidden data-st="idle">
         <div class="vtop"><button type="button" class="vmic" id="vMic" aria-label="Grabar o detener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><p id="vMsg"></p></div>
@@ -695,7 +698,7 @@ const cmp=n=>!n?'$ 0':n>=1e6?'$ '+(n/1e6).toLocaleString('es-AR',{maximumFractio
 const pMonto=v=>{v=String(v||'').replace(/[^\d,.-]/g,'');if(!v)return null;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if((v.match(/\./g)||[]).length>1||/\.\d{3}$/.test(v))v=v.replace(/\./g,'');const n=parseFloat(v);return isNaN(n)?null:n};
 const ini=s=>String(s||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const nowISO=()=>new Date().toISOString();
-const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* colaboradores: los de config + los agregados a mano + los que ya figuran en tareas */
 const extraGet=()=>{try{const x=JSON.parse(ls.get('pons-extra')||'[]');return Array.isArray(x)?x.filter(n=>typeof n==='string'&&n.trim()):[]}catch(e){return[]}};
@@ -992,6 +995,7 @@ function openForm(t,prefill){
   $('#dReopen').hidden=!(t&&!isOpen(t)&&canWrite&&db);
   $('#nadd').hidden=ro;$('#bitBox').hidden=!t;$('#nTxt').value='';$('#nBtn').hidden=!t;
   $('#nTxt').placeholder=t?'Agregar avance, presupuesto, pendiente…':'Observaciones iniciales (opcional)';
+  $('#drafth').hidden=true;draftOn=!t&&!ro;if(!t&&!prefill&&!ro){const dr=draftRead();if(draftHas(dr))applyDraft(dr)}
   paintQD();formErr('');paintForm();dlg.showModal();
   if(!t)setTimeout(()=>{fm.titulo.focus();const v=fm.titulo.value;fm.titulo.setSelectionRange(v.length,v.length)},60);
 }
@@ -1003,9 +1007,34 @@ function paintForm(){
   const notes=t?t.notas:[];
   $('#notes').innerHTML=notes.map(n=>'<div class="nt">'+(n.t||n.quien?'<small>'+esc([n.t?fmtD(String(n.t).slice(0,10)):'',n.quien].filter(Boolean).join(' · '))+'</small>':'')+esc(n.txt)+'</div>').join('')||(t?'<p class="empt">Sin registros todavía.</p>':'');
 }
-const closeDlg=()=>{pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];dlg.close()};
+const closeDlg=()=>dlg.close();
+/* ---------- borrador: lo que se está cargando en una tarea nueva no se pierde ---------- */
+const DKEY='np-borrador',DMAX=7*864e5;let draftOn=false,draftT=0;
+const idb=(()=>{let op;const open=()=>op||(op=new Promise((r,j)=>{const q=indexedDB.open('np-borrador',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}));
+  const tx=(m,fn)=>open().then(d=>new Promise((r,j)=>{const t=d.transaction('f',m),q=fn(t.objectStore('f'));t.oncomplete=()=>r(q&&q.result);t.onerror=()=>j(t.error)}));
+  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+const draftRead=()=>{try{const d=JSON.parse(ls.get(DKEY)||'null');return d&&Date.now()-(d.t||0)<DMAX?d:null}catch(e){return null}};
+const draftHas=d=>!!d&&!!(String(d.titulo||'').trim()||String(d.descripcion||'').trim()||String(d.observaciones||'').trim()||d.monto||d.proveedor||String(d.nota||'').trim()||String(d.voz||'').trim()||d.nFotos);
+function draftData(){const v=n=>(fm.querySelector('[name='+n+']:checked')||{}).value||'';return{titulo:fm.titulo.value,descripcion:fm.descripcion.value,observaciones:fm.observaciones.value,area:v('area'),areaManual,sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:v('solicita'),responsable:v('responsable'),prioridad:v('prioridad'),fechaEntrega:fm.fechaEntrega.value,monto:fm.monto.value,proveedor:fm.proveedor.value,nota:$('#nTxt').value,voz:$('#vTxt').value,nFotos:pending.length,t:Date.now()}}
+function draftSave(open){if(!draftOn||cur)return;clearTimeout(draftT);const d=draftData();d.open=open==null?dlg.open:open;if(draftHas(d))ls.set(DKEY,JSON.stringify(d));else{ls.del(DKEY);idb.del('fotos').catch(()=>{})}}
+function draftPhotos(){if(!draftOn||cur)return;const ps=pending.slice();Promise.all(ps.map(p=>p.prep||p.file)).then(bs=>idb.set('fotos',bs)).catch(e=>console.warn('borrador fotos',e));draftSave()}
+function draftClear(){draftOn=false;clearTimeout(draftT);ls.del(DKEY);idb.del('fotos').catch(()=>{})}
+function applyDraft(d){
+  fm.titulo.value=d.titulo||'';fm.descripcion.value=d.descripcion||'';fm.observaciones.value=d.observaciones||'';
+  for(const c of fm.querySelectorAll('[name=suc]'))c.checked=(d.sucursales||[]).includes(c.value);
+  people($('#cSol'),'solicita',d.solicita||'');people($('#cResp'),'responsable',d.responsable||'','Sin asignar');
+  setArea(d.area||'');areaManual=!!d.areaManual;$('#areaHint').textContent=d.area?(d.areaManual?'Elegida por vos':'Elegida automáticamente · tocá otra si no es correcta'):'Se elige sola mientras escribís la tarea';
+  for(const r of fm.querySelectorAll('[name=prioridad]'))r.checked=r.value===(d.prioridad||'Media');
+  fm.fechaEntrega.value=d.fechaEntrega||'';fm.monto.value=d.monto||'';fm.proveedor.value=d.proveedor||'';$('#nTxt').value=d.nota||'';$('#vTxt').value=d.voz||'';
+  $('#drafth').hidden=false;
+  if(d.nFotos)idb.get('fotos').then(bs=>{if(!Array.isArray(bs)||!bs.length||cur||!dlg.open||!draftOn)return;pending.push(...bs.filter(b=>b instanceof Blob).map(b=>({file:b,url:URL.createObjectURL(b),prep:Promise.resolve(b)})));paintForm()}).catch(()=>{});
+}
+const draftSoon=()=>{if(!draftOn||cur)return;clearTimeout(draftT);draftT=setTimeout(()=>draftSave(),400)};
+fm.addEventListener('input',draftSoon);fm.addEventListener('change',draftSoon);fm.addEventListener('click',()=>setTimeout(draftSoon,0));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dlg.open)draftSave()});
+addEventListener('pagehide',()=>{if(dlg.open)draftSave()});
+$('#draftX').addEventListener('click',()=>{draftClear();pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];dlg.close();setTimeout(()=>openForm(null),60)});
 dlg.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===dlg)closeDlg()});
-dlg.addEventListener('cancel',()=>{pending=[]});
 const readForm=()=>({titulo:fm.titulo.value.trim(),area:fm.querySelector('[name=area]:checked')?.value||classifyArea(fm.titulo.value)||'Otro',sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:(fm.querySelector('[name=solicita]:checked')||{}).value||'',responsable:(fm.querySelector('[name=responsable]:checked')||{}).value||'',prioridad:fm.querySelector('[name=prioridad]:checked')?.value||'Media',fechaEntrega:fm.fechaEntrega.value,monto:pMonto(fm.monto.value),proveedor:fm.proveedor.value.trim(),descripcion:fm.descripcion.value.trim(),observaciones:fm.observaciones.value.trim()});
 const tmo=(p,ms,msg)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'timeout',message:msg}),ms))]);
 async function shrink(file){let b=null;try{b=await tmo(createImageBitmap(file),20000,'');const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const out=await tmo(new Promise(r=>c.toBlob(r,'image/jpeg',.82)),20000,'');c.width=c.height=0;return out||file}catch(e){return file}finally{try{b&&b.close&&b.close()}catch(e){}}}
@@ -1032,7 +1061,7 @@ fm.addEventListener('submit',async e=>{
     else{
       const ref={id:db.newId()},txt=$('#nTxt').value.trim(),items=pending.map(p=>({file:p.file,prep:p.prep}));
       await withTimeout(wq(ref.id,()=>db.set(ref.id,{...d,estado:'Hacer',fechaSolicitud:hoy(),notas:txt?[{t:nowISO(),quien:d.solicita,txt}]:[],fotos:[],creado:nowISO(),actualizado:nowISO(),completado:''})),20000);
-      flashId=ref.id;activeCol='Hacer';closeDlg();if(!items.length)toast('Tarea creada ✓');
+      draftClear();flashId=ref.id;activeCol='Hacer';closeDlg();if(!items.length)toast('Tarea creada ✓');
       if(curView!=='tablero')goView('tablero');
       if(items.length)photosAfterCreate(ref.id,items);
     }
@@ -1047,14 +1076,14 @@ $('#nBtn').addEventListener('click',async()=>{
 });
 $('#gal').addEventListener('change',async e=>{
   if(e.target.id!=='fIn')return;const files=[...e.target.files];if(!files.length)return;
-  if(!cur){pending.push(...files.map(f=>({file:f,url:URL.createObjectURL(f),prep:shrink(f)})));paintForm();return}
+  if(!cur){pending.push(...files.map(f=>({file:f,url:URL.createObjectURL(f),prep:shrink(f)})));paintForm();draftPhotos();return}
   toast('Subiendo '+files.length+' foto'+(files.length>1?'s':'')+'…');
   const ids=await upload(files);if(!ids.length)return;const t=tasks.find(x=>x.id===cur.id);if(!t)return;
   t.fotos=[...t.fotos,...ids];paintForm();renderAll();
   try{await wq(t.id,()=>db.update(t.id,{fotos:t.fotos,actualizado:nowISO()}));toast('Fotos agregadas')}catch(err){fail(err)}
 });
 $('#gal').addEventListener('click',async e=>{
-  const rp=e.target.closest('[data-rmp]');if(rp){const p=pending.splice(+rp.dataset.rmp,1)[0];if(p)URL.revokeObjectURL(p.url);paintForm();return}
+  const rp=e.target.closest('[data-rmp]');if(rp){const p=pending.splice(+rp.dataset.rmp,1)[0];if(p)URL.revokeObjectURL(p.url);paintForm();draftPhotos();return}
   const rm=e.target.closest('[data-rm]');
   if(rm&&cur){const t=tasks.find(x=>x.id===cur.id);if(!t)return;if(!await ask('¿Quitar esta foto de la tarea?','Quitar'))return;const id=rm.dataset.rm;t.fotos=t.fotos.filter(f=>f!==id);paintForm();renderAll();try{await wq(t.id,()=>db.update(t.id,{fotos:t.fotos}));assets.delPhoto(id)}catch(err){fail(err)}return}
   const im=e.target.closest('[data-lb]');if(im&&cur)lightbox(byId(cur.id)?.fotos||[],+im.dataset.lb);
@@ -1279,7 +1308,7 @@ $('#vMic').addEventListener('click',()=>{if(recOn)stopDictado();else startDictad
 $('#vOk').addEventListener('click',()=>{if(recOn){recOn=false;try{rec.stop()}catch(e){}}completarDictado()});
 $('#vOpen').addEventListener('click',()=>startDictado(true));
 document.addEventListener('click',e=>{if(e.target.closest('[data-voz]')){if(!db||!canWrite){toast('Conectando con la base…');return}if(!dlg.open)openForm(null);setTimeout(()=>startDictado(true),120)}});
-dlg.addEventListener('close',()=>{stopDictado();$('#voz').hidden=true});
+dlg.addEventListener('close',()=>{stopDictado();$('#voz').hidden=true;draftSave(false);draftOn=false;pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[]});
 
 /* ---------- pulido de título y descripción ---------- */
 const ACC={porton:'portón',portones:'portones',bano:'baño',banos:'baños',electrico:'eléctrico',electrica:'eléctrica',electricos:'eléctricos',camara:'cámara',camaras:'cámaras',maquina:'máquina',maquinas:'máquinas',hidraulico:'hidráulico',hidraulica:'hidráulica',neumatico:'neumático',neumaticos:'neumáticos',galpon:'galpón',colon:'Colón',iluminacion:'iluminación',revision:'revisión',reparacion:'reparación',calefaccion:'calefacción',instalacion:'instalación',caneria:'cañería',canerias:'cañerías',desague:'desagüe',tecnico:'técnico',bateria:'batería',baterias:'baterías',telefono:'teléfono',cws:'CWS',np:'NP',ultimo:'último',rapido:'rápido',deposito:'depósito',estanteria:'estantería',vehiculo:'vehículo',mecanico:'mecánico',automatico:'automático',plastico:'plástico',metalico:'metálico',calefactor:'calefactor',matafuego:'matafuego',compresion:'compresión',presion:'presión',pistola:'pistola',dia:'día',dias:'días',tambien:'también',ademas:'además',despues:'después',esta:'está',estan:'están',rompio:'rompió',cayo:'cayó',quemo:'quemó',termino:'terminó',acabo:'acabó',pidio:'pidió',solicito:'solicitó',aca:'acá',ahi:'ahí',alla:'allá',mas:'más',segun:'según',urgente:'urgente',agustin:'Agustín',lucas:'Lucas',franco:'Franco',nico:'Nico',luis:'Luis',gabriel:'Gabriel',recta:'Recta'};
@@ -1412,6 +1441,7 @@ function localStore(){
   if(!canWrite){$$('[data-new]').forEach(b=>b.hidden=true);banner('Modo lectura: pedile al dueño acceso de Colaborador para cargar tareas.')}
   if(!S){loaded=true;live(false,'Sin conexión');if(hasClaude())banner('No se pudo conectar con la base de tareas. Podés ver el historial, pero no cargar tareas.');renderAll();return}
   db=S;assets=S.upload?S:null;
+  {const dr=draftRead();if(canWrite&&dr&&dr.open&&draftHas(dr)&&!dlg.open)setTimeout(()=>{if(!dlg.open){openForm(null);toast('Recuperé la tarea que estabas cargando')}},300)}
   S.listen(rows=>{tasks=rows.map(([id,x])=>fromDoc(id,x));loaded=true;renderAll();if(dlg.open&&cur&&!cur.hist)paintForm()},
     err=>{console.error(err);loaded=true;live(false,'Desconectado');banner(S.mode==='supabase'?supaMsg(err):err&&err.code==='revoked'?'Se perdió el acceso a la base de tareas.':'Se cortó la conexión con la base de tareas.',true);renderAll()});
 })();
