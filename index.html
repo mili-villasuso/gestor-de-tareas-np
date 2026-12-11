@@ -1007,8 +1007,14 @@ const closeDlg=()=>{pending.forEach(p=>URL.revokeObjectURL(p.url));pending=[];dl
 dlg.addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===dlg)closeDlg()});
 dlg.addEventListener('cancel',()=>{pending=[]});
 const readForm=()=>({titulo:fm.titulo.value.trim(),area:fm.querySelector('[name=area]:checked')?.value||classifyArea(fm.titulo.value)||'Otro',sucursales:[...fm.querySelectorAll('[name=suc]:checked')].map(c=>c.value),solicita:(fm.querySelector('[name=solicita]:checked')||{}).value||'',responsable:(fm.querySelector('[name=responsable]:checked')||{}).value||'',prioridad:fm.querySelector('[name=prioridad]:checked')?.value||'Media',fechaEntrega:fm.fechaEntrega.value,monto:pMonto(fm.monto.value),proveedor:fm.proveedor.value.trim(),descripcion:fm.descripcion.value.trim(),observaciones:fm.observaciones.value.trim()});
-async function shrink(file){try{const b=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.82))||file}catch(e){return file}}
-async function upload(files){const ids=[];for(const f of files){try{const b=await shrink(f);ids.push(await assets.upload(b,/^image\/(png|jpeg|gif|webp)$/.test(b.type)?b.type:'image/jpeg'))}catch(e){console.error(e);toast(e&&e.code==='too_large'?'Una foto es demasiado grande.':e&&e.code==='unsupported_type'?'Formato de foto no admitido.':'No se pudo subir una foto: '+String(e&&e.message||'').slice(0,90))}}return ids}
+const tmo=(p,ms,msg)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({code:'timeout',message:msg}),ms))]);
+async function shrink(file){let b=null;try{b=await tmo(createImageBitmap(file),20000,'');const s=Math.min(1,1600/Math.max(b.width,b.height));const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);const out=await tmo(new Promise(r=>c.toBlob(r,'image/jpeg',.82)),20000,'');c.width=c.height=0;return out||file}catch(e){return file}finally{try{b&&b.close&&b.close()}catch(e){}}}
+/* items: File o {file,prep}; prep = foto ya achicada (se prepara al elegirla) */
+async function upload(items){const ids=[];let n=0;for(const it of items){n++;const f=it.file||it;try{if(items.length>1)toast('Subiendo foto '+n+' de '+items.length+'…');const b=await (it.prep||shrink(f));ids.push(await tmo(assets.upload(b,/^image\/(png|jpeg|gif|webp)$/.test(b.type)?b.type:'image/jpeg'),90000,'la subida tardó demasiado. Revisá la señal y agregala de nuevo desde la tarea.'))}catch(e){console.error(e);toast(e&&e.code==='too_large'?'Una foto es demasiado grande.':e&&e.code==='unsupported_type'?'Formato de foto no admitido.':'No se pudo subir una foto: '+String(e&&e.message||'').slice(0,110))}}return ids}
+/* sube las fotos de una tarea recién creada sin trabar el formulario */
+async function photosAfterCreate(id,items){if(!assets){toast('La tarea se guardó, pero las fotos no se pueden subir en este modo.');return}
+  toast('Tarea creada ✓ · subiendo '+items.length+' foto'+(items.length>1?'s':'')+'…');const ids=await upload(items);if(!ids.length)return;
+  try{const prev=(tasks.find(x=>x.id===id)||{}).fotos||[];await wq(id,()=>db.update(id,{fotos:[...prev,...ids]}));toast(ids.length===items.length?'Fotos subidas ✓':'Se subieron '+ids.length+' de '+items.length+' fotos')}catch(er){toast('La tarea se guardó, pero no las fotos: '+errText(er))}}
 function formErr(m,field){const e=$('#fErr');e.textContent=m||'';e.hidden=!m;$$('#fm .f.bad').forEach(x=>x.classList.remove('bad'));if(field){field.classList.add('bad');field.scrollIntoView({block:'center',behavior:'smooth'})}}
 const errText=err=>db&&db.mode==='supabase'&&typeof supaMsg==='function'?supaMsg(err):err&&err.code==='quota_exceeded'?'Se llenó el espacio de datos.':err&&err.code==='invalid_argument'?'No tenés permiso para cargar tareas.':'Error: '+String(err&&err.message||err||'desconocido').slice(0,140);
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j({message:'La base de datos no respondió a tiempo. Revisá tu conexión a internet.'}),ms))]);
@@ -1024,11 +1030,11 @@ fm.addEventListener('submit',async e=>{
   try{
     if(cur){const patch={...d,actualizado:nowISO()};await withTimeout(wq(cur.id,()=>db.update(cur.id,patch)),20000);Object.assign(tasks.find(t=>t.id===cur.id)||{},patch);flashId=cur.id;closeDlg();toast('Cambios guardados')}
     else{
-      const ref={id:db.newId()},txt=$('#nTxt').value.trim(),files=pending.map(p=>p.file);
+      const ref={id:db.newId()},txt=$('#nTxt').value.trim(),items=pending.map(p=>({file:p.file,prep:p.prep}));
       await withTimeout(wq(ref.id,()=>db.set(ref.id,{...d,estado:'Hacer',fechaSolicitud:hoy(),notas:txt?[{t:nowISO(),quien:d.solicita,txt}]:[],fotos:[],creado:nowISO(),actualizado:nowISO(),completado:''})),20000);
-      flashId=ref.id;activeCol='Hacer';closeDlg();toast('Tarea creada ✓');
+      flashId=ref.id;activeCol='Hacer';closeDlg();if(!items.length)toast('Tarea creada ✓');
       if(curView!=='tablero')goView('tablero');
-      if(files.length){if(!assets)toast('La tarea se guardó, pero las fotos no se pueden subir en este modo.');else{toast('Subiendo '+files.length+' foto'+(files.length>1?'s':'')+'…');const ids=await upload(files);if(ids.length){try{await wq(ref.id,()=>db.update(ref.id,{fotos:ids}));toast('Tarea creada con '+ids.length+' foto'+(ids.length>1?'s':'')+' ✓')}catch(er){toast('La tarea se guardó, pero no las fotos: '+errText(er))}}}}
+      if(items.length)photosAfterCreate(ref.id,items);
     }
   }catch(err){console.error(err);formErr('No se pudo guardar. '+errText(err))}finally{$('#dSave').disabled=false;$('#dSave').textContent='Guardar'}
 });
@@ -1041,7 +1047,7 @@ $('#nBtn').addEventListener('click',async()=>{
 });
 $('#gal').addEventListener('change',async e=>{
   if(e.target.id!=='fIn')return;const files=[...e.target.files];if(!files.length)return;
-  if(!cur){pending.push(...files.map(f=>({file:f,url:URL.createObjectURL(f)})));paintForm();return}
+  if(!cur){pending.push(...files.map(f=>({file:f,url:URL.createObjectURL(f),prep:shrink(f)})));paintForm();return}
   toast('Subiendo '+files.length+' foto'+(files.length>1?'s':'')+'…');
   const ids=await upload(files);if(!ids.length)return;const t=tasks.find(x=>x.id===cur.id);if(!t)return;
   t.fotos=[...t.fotos,...ids];paintForm();renderAll();
